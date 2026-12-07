@@ -25,14 +25,24 @@ public class Player
     }
 
     public void Update(float dt, KeyboardState kb,
-        List<Platform> platforms, int screenWidth)
+    List<Platform> platforms, int screenWidth)
+    {
+        MoveHorizontally(dt, kb, screenWidth);
+        MoveVertically(dt, kb, platforms);
+    }
+
+    private void MoveHorizontally(float dt, KeyboardState kb, int screenWidth)
     {
         if (kb.IsKeyDown(Keys.Left) || kb.IsKeyDown(Keys.A))
             _position.X -= Speed * dt;
         if (kb.IsKeyDown(Keys.Right) || kb.IsKeyDown(Keys.D))
             _position.X += Speed * dt;
-        _position.X = MathHelper.Clamp(_position.X, 0, screenWidth - Size);
 
+        _position.X = MathHelper.Clamp(_position.X, 0, screenWidth - Size);
+    }
+
+    private void MoveVertically(float dt, KeyboardState kb, List<Platform> platforms)
+    {
         if ((kb.IsKeyDown(Keys.Space) || kb.IsKeyDown(Keys.Up)) && _onGround)
             _velocityY = JumpSpeed;
 
