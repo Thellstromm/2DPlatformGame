@@ -27,16 +27,30 @@ public class Player
     public void Update(float dt, KeyboardState kb,
     List<Platform> platforms, int screenWidth)
     {
-        MoveHorizontally(dt, kb, screenWidth);
+        MoveHorizontally(dt, kb, platforms, screenWidth);
         MoveVertically(dt, kb, platforms);
     }
 
-    private void MoveHorizontally(float dt, KeyboardState kb, int screenWidth)
+    private void MoveHorizontally(float dt, KeyboardState kb,
+    List<Platform> platforms, int screenWidth)
     {
+        float previousX = _position.X;
+
         if (kb.IsKeyDown(Keys.Left) || kb.IsKeyDown(Keys.A))
             _position.X -= Speed * dt;
         if (kb.IsKeyDown(Keys.Right) || kb.IsKeyDown(Keys.D))
             _position.X += Speed * dt;
+
+        foreach (var platform in platforms)
+        {
+            if (!Bounds.Intersects(platform.Bounds))
+                continue;
+
+            if (_position.X > previousX)
+                _position.X = platform.Bounds.Left - Size;
+            else if (_position.X < previousX)
+                _position.X = platform.Bounds.Right;
+        }
 
         _position.X = MathHelper.Clamp(_position.X, 0, screenWidth - Size);
     }
@@ -46,11 +60,14 @@ public class Player
         if ((kb.IsKeyDown(Keys.Space) || kb.IsKeyDown(Keys.Up)) && _onGround)
             _velocityY = JumpSpeed;
 
+        float previousTop = _position.Y;
         float previousBottom = _position.Y + Size;
+
         _velocityY += Gravity * dt;
         _position.Y += _velocityY * dt;
         _onGround = false;
 
+        float newTop = _position.Y;
         float newBottom = _position.Y + Size;
 
         foreach (var platform in platforms)
@@ -58,15 +75,27 @@ public class Player
             bool overlapsX = _position.X + Size > platform.Bounds.Left
                           && _position.X < platform.Bounds.Right;
 
-            bool crossedTop = _velocityY >= 0
-                           && previousBottom <= platform.Bounds.Top
-                           && newBottom >= platform.Bounds.Top;
+            if (!overlapsX)
+                continue;
 
-            if (overlapsX && crossedTop)
+            bool landed = _velocityY >= 0
+                       && previousBottom <= platform.Bounds.Top
+                       && newBottom >= platform.Bounds.Top;
+
+            bool hitHead = _velocityY < 0
+                        && previousTop >= platform.Bounds.Bottom
+                        && newTop <= platform.Bounds.Bottom;
+
+            if (landed)
             {
                 _position.Y = platform.Bounds.Top - Size;
                 _velocityY = 0;
                 _onGround = true;
+            }
+            else if (hitHead)
+            {
+                _position.Y = platform.Bounds.Bottom;
+                _velocityY = 0;
             }
         }
     }
